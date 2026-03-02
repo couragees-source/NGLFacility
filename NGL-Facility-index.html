@@ -1,0 +1,1588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>FaciliTrack — Facilities Management Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --bg2: #111827;
+    --bg3: #1a2235;
+    --border: #1e2d45;
+    --accent: #f59e0b;
+    --accent2: #10b981;
+    --accent3: #3b82f6;
+    --accent4: #ef4444;
+    --text: #e2e8f0;
+    --text2: #94a3b8;
+    --text3: #64748b;
+    --card: #111827;
+    --card2: #141e2e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'IBM Plex Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ── SIDEBAR ── */
+  .layout { display: flex; min-height: 100vh; }
+  .sidebar {
+    width: 220px;
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    z-index: 100;
+  }
+  .logo {
+    padding: 24px 20px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 20px;
+    color: var(--accent);
+    letter-spacing: -0.5px;
+  }
+  .logo-sub {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    color: var(--text3);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+  .nav { padding: 16px 12px; flex: 1; }
+  .nav-section {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    color: var(--text3);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 8px 8px 4px;
+    margin-top: 12px;
+  }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    color: var(--text2);
+    font-size: 13.5px;
+    font-weight: 500;
+    transition: all 0.15s;
+    margin-bottom: 2px;
+    border: 1px solid transparent;
+  }
+  .nav-item:hover { background: var(--bg3); color: var(--text); }
+  .nav-item.active {
+    background: rgba(245, 158, 11, 0.12);
+    color: var(--accent);
+    border-color: rgba(245, 158, 11, 0.2);
+  }
+  .nav-icon { font-size: 16px; width: 20px; text-align: center; }
+  .sidebar-bottom {
+    padding: 16px;
+    border-top: 1px solid var(--border);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--text3);
+  }
+
+  /* ── MAIN ── */
+  .main { margin-left: 220px; flex: 1; }
+  .topbar {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 28px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .page-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 20px;
+  }
+  .topbar-right { display: flex; gap: 10px; align-items: center; }
+  .btn {
+    padding: 8px 16px;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-weight: 600;
+    font-size: 12.5px;
+    transition: all 0.15s;
+  }
+  .btn-primary { background: var(--accent); color: #0a0e1a; }
+  .btn-primary:hover { background: #fbbf24; }
+  .btn-outline {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text2);
+  }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-danger { background: var(--accent4); color: white; }
+  .btn-danger:hover { background: #dc2626; }
+  .btn-success { background: var(--accent2); color: #0a0e1a; }
+  .btn-success:hover { background: #059669; }
+
+  /* ── CONTENT ── */
+  .content { padding: 28px; }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ── STATS ── */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+  }
+  .stat-card.amber::before { background: var(--accent); }
+  .stat-card.green::before { background: var(--accent2); }
+  .stat-card.blue::before { background: var(--accent3); }
+  .stat-card.red::before { background: var(--accent4); }
+  .stat-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--text3);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .stat-value {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 28px;
+    line-height: 1;
+  }
+  .stat-sub {
+    font-size: 11px;
+    color: var(--text3);
+    margin-top: 6px;
+  }
+  .stat-icon {
+    position: absolute;
+    top: 18px; right: 18px;
+    font-size: 22px;
+    opacity: 0.2;
+  }
+
+  /* ── CHARTS ROW ── */
+  .charts-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .chart-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+  }
+  .chart-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    color: var(--text2);
+    margin-bottom: 16px;
+    letter-spacing: 0.3px;
+  }
+  .chart-wrap { position: relative; height: 180px; }
+
+  /* ── FILTERS ── */
+  .filters-bar {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 20px;
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+  .filter-group { display: flex; flex-direction: column; gap: 4px; }
+  .filter-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    color: var(--text3);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+  select, input[type="text"], input[type="number"], input[type="date"], textarea {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 6px;
+    padding: 7px 10px;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  select:focus, input:focus, textarea:focus {
+    border-color: var(--accent);
+  }
+  select option { background: var(--bg2); }
+
+  /* ── TABLE ── */
+  .table-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .table-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .table-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+  }
+  .table-actions { display: flex; gap: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead th {
+    background: var(--bg3);
+    padding: 10px 14px;
+    text-align: left;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    color: var(--text3);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.1s;
+  }
+  tbody tr:hover { background: var(--bg3); }
+  tbody td { padding: 11px 14px; color: var(--text); vertical-align: middle; }
+  .badge {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  .badge-preventive { background: rgba(59,130,246,0.15); color: #60a5fa; }
+  .badge-reactive { background: rgba(239,68,68,0.15); color: #f87171; }
+  .badge-completed { background: rgba(16,185,129,0.15); color: #34d399; }
+  .badge-pending { background: rgba(245,158,11,0.15); color: var(--accent); }
+  .badge-inprogress { background: rgba(59,130,246,0.15); color: #60a5fa; }
+  .cost-cell {
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 500;
+    color: var(--accent);
+  }
+  .action-btns { display: flex; gap: 6px; }
+  .icon-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text2);
+    padding: 4px 8px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: all 0.15s;
+  }
+  .icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .icon-btn.del:hover { border-color: var(--accent4); color: var(--accent4); }
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text3);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 1px;
+  }
+  .empty-icon { font-size: 36px; display: block; margin-bottom: 12px; opacity: 0.4; }
+
+  /* ── MODAL / FORM ── */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 200;
+    justify-content: center;
+    align-items: center;
+    backdrop-filter: blur(4px);
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    width: 640px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 25px 60px rgba(0,0,0,0.5);
+  }
+  .modal-head {
+    padding: 22px 24px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .modal-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 17px;
+  }
+  .modal-close {
+    background: none;
+    border: none;
+    color: var(--text3);
+    font-size: 20px;
+    cursor: pointer;
+    padding: 4px;
+    line-height: 1;
+  }
+  .modal-close:hover { color: var(--text); }
+  .modal-body { padding: 22px 24px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1 / -1; }
+  .form-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--text3);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%;
+  }
+  textarea { resize: vertical; min-height: 70px; }
+  .modal-foot {
+    padding: 16px 24px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+
+  /* ── SETTINGS PAGE ── */
+  .settings-section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 22px;
+    margin-bottom: 20px;
+  }
+  .settings-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .tag-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .tag {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .tag-remove {
+    cursor: pointer;
+    color: var(--text3);
+    font-size: 14px;
+    line-height: 1;
+  }
+  .tag-remove:hover { color: var(--accent4); }
+  .add-tag-row { display: flex; gap: 8px; margin-top: 12px; }
+  .add-tag-row input { flex: 1; }
+
+  /* ── PAGINATION ── */
+  .pagination {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--text3);
+  }
+  .page-btn {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text2);
+    padding: 4px 10px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 12px;
+  }
+  .page-btn.active { background: var(--accent); color: #0a0e1a; border-color: var(--accent); }
+  .page-btn:hover:not(.active) { border-color: var(--accent); color: var(--accent); }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 900px) {
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .charts-row { grid-template-columns: 1fr; }
+    .sidebar { width: 60px; }
+    .logo-title, .logo-sub, .nav-item span, .sidebar-bottom { display: none; }
+    .main { margin-left: 60px; }
+  }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .page.active { animation: fadeUp 0.2s ease; }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="layout">
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-title">FaciliTrack</div>
+    <div class="logo-sub">Facilities Manager</div>
+  </div>
+  <nav class="nav">
+    <div class="nav-section">Main</div>
+    <div class="nav-item active" onclick="showPage('dashboard',this)">
+      <span class="nav-icon">📊</span><span>Dashboard</span>
+    </div>
+    <div class="nav-item" onclick="showPage('jobs',this)">
+      <span class="nav-icon">🔧</span><span>Job Log</span>
+    </div>
+    <div class="nav-item" onclick="showPage('preventive',this)">
+      <span class="nav-icon">📅</span><span>Preventive Schedule</span>
+    </div>
+    <div class="nav-section">Reports</div>
+    <div class="nav-item" onclick="showPage('reports',this)">
+      <span class="nav-icon">📈</span><span>Reports</span>
+    </div>
+    <div class="nav-section">Config</div>
+    <div class="nav-item" onclick="showPage('settings',this)">
+      <span class="nav-icon">⚙️</span><span>Settings</span>
+    </div>
+  </nav>
+  <div class="sidebar-bottom">FaciliTrack v1.0</div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="topbar">
+    <div class="page-title" id="pageTitle">Dashboard</div>
+    <div class="topbar-right">
+      <span id="topDate" style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text3)"></span>
+      <button class="btn btn-primary" onclick="openModal()">+ Log Job</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ═══ DASHBOARD PAGE ═══ -->
+    <div class="page active" id="page-dashboard">
+      <!-- Stats -->
+      <div class="stats-grid">
+        <div class="stat-card amber">
+          <div class="stat-icon">💰</div>
+          <div class="stat-label">Total Cost (GHS)</div>
+          <div class="stat-value" id="statTotalCost">0</div>
+          <div class="stat-sub" id="statCostSub">All time</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-icon">✅</div>
+          <div class="stat-label">Jobs Completed</div>
+          <div class="stat-value" id="statCompleted">0</div>
+          <div class="stat-sub" id="statCompletedSub">All time</div>
+        </div>
+        <div class="stat-card blue">
+          <div class="stat-icon">📋</div>
+          <div class="stat-label">Pending Jobs</div>
+          <div class="stat-value" id="statPending">0</div>
+          <div class="stat-sub">Awaiting completion</div>
+        </div>
+        <div class="stat-card red">
+          <div class="stat-icon">⚡</div>
+          <div class="stat-label">Reactive Jobs</div>
+          <div class="stat-value" id="statReactive">0</div>
+          <div class="stat-sub" id="statReactivePct">vs preventive</div>
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="charts-row">
+        <div class="chart-card">
+          <div class="chart-title">Cost by Work Trade</div>
+          <div class="chart-wrap"><canvas id="chartTrade"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Jobs by Building</div>
+          <div class="chart-wrap"><canvas id="chartBuilding"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Monthly Cost Trend (GHS)</div>
+          <div class="chart-wrap"><canvas id="chartMonthly"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Top Officers -->
+      <div class="table-card">
+        <div class="table-header">
+          <div class="table-title">Officer Performance Summary</div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Officer</th>
+              <th>Total Jobs</th>
+              <th>Completed</th>
+              <th>Pending</th>
+              <th>Electrical</th>
+              <th>Plumbing</th>
+              <th>AC/HVAC</th>
+              <th>Other</th>
+              <th>Total Cost (GHS)</th>
+            </tr>
+          </thead>
+          <tbody id="officerSummaryBody">
+            <tr><td colspan="9"><div class="empty-state"><span class="empty-icon">👷</span>No jobs logged yet</div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ═══ JOB LOG PAGE ═══ -->
+    <div class="page" id="page-jobs">
+      <div class="filters-bar">
+        <div class="filter-group">
+          <div class="filter-label">Building</div>
+          <select id="filterBuilding" onchange="renderJobsTable()">
+            <option value="">All Buildings</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <div class="filter-label">Officer</div>
+          <select id="filterOfficer" onchange="renderJobsTable()">
+            <option value="">All Officers</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <div class="filter-label">Work Trade</div>
+          <select id="filterTrade" onchange="renderJobsTable()">
+            <option value="">All Trades</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <div class="filter-label">Type</div>
+          <select id="filterType" onchange="renderJobsTable()">
+            <option value="">All Types</option>
+            <option value="Preventive">Preventive</option>
+            <option value="Reactive">Reactive</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <div class="filter-label">Status</div>
+          <select id="filterStatus" onchange="renderJobsTable()">
+            <option value="">All Status</option>
+            <option value="Completed">Completed</option>
+            <option value="Pending">Pending</option>
+            <option value="In Progress">In Progress</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <div class="filter-label">Month</div>
+          <select id="filterMonth" onchange="renderJobsTable()">
+            <option value="">All Months</option>
+            <option value="01">January</option><option value="02">February</option>
+            <option value="03">March</option><option value="04">April</option>
+            <option value="05">May</option><option value="06">June</option>
+            <option value="07">July</option><option value="08">August</option>
+            <option value="09">September</option><option value="10">October</option>
+            <option value="11">November</option><option value="12">December</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <div class="filter-label">Year</div>
+          <select id="filterYear" onchange="renderJobsTable()">
+            <option value="">All Years</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <div class="filter-label">Search</div>
+          <input type="text" id="filterSearch" placeholder="Search..." oninput="renderJobsTable()" style="width:160px"/>
+        </div>
+        <button class="btn btn-outline" style="margin-top:16px" onclick="clearFilters()">Clear</button>
+      </div>
+
+      <div class="table-card">
+        <div class="table-header">
+          <div class="table-title" id="jobsCount">All Jobs</div>
+          <div class="table-actions">
+            <button class="btn btn-success" onclick="exportCSV()">⬇ Export CSV</button>
+            <button class="btn btn-primary" onclick="openModal()">+ Log Job</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Date</th>
+                <th>Building</th>
+                <th>Officer</th>
+                <th>Work Trade</th>
+                <th>Description</th>
+                <th>Type</th>
+                <th>Status</th>
+                <th>Cost (GHS)</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="jobsTableBody">
+              <tr><td colspan="10"><div class="empty-state"><span class="empty-icon">🔧</span>No jobs yet — log your first job!</div></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pagination" id="pagination"></div>
+      </div>
+    </div>
+
+    <!-- ═══ PREVENTIVE SCHEDULE PAGE ═══ -->
+    <div class="page" id="page-preventive">
+      <div class="filters-bar">
+        <div class="filter-group">
+          <div class="filter-label">Building</div>
+          <select id="prevFilterBuilding" onchange="renderPreventive()">
+            <option value="">All Buildings</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <div class="filter-label">Month</div>
+          <select id="prevFilterMonth" onchange="renderPreventive()">
+            <option value="">All Months</option>
+            <option value="01">January</option><option value="02">February</option>
+            <option value="03">March</option><option value="04">April</option>
+            <option value="05">May</option><option value="06">June</option>
+            <option value="07">July</option><option value="08">August</option>
+            <option value="09">September</option><option value="10">October</option>
+            <option value="11">November</option><option value="12">December</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <div class="filter-label">Status</div>
+          <select id="prevFilterStatus" onchange="renderPreventive()">
+            <option value="">All</option>
+            <option value="Completed">Completed</option>
+            <option value="Pending">Pending</option>
+            <option value="In Progress">In Progress</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <div class="table-header">
+          <div class="table-title">Preventive Maintenance Schedule</div>
+          <button class="btn btn-primary" onclick="openModal('preventive')">+ Add Preventive Task</button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>#</th><th>Date</th><th>Building</th><th>Officer</th>
+              <th>Work Trade</th><th>Description</th><th>Frequency</th>
+              <th>Status</th><th>Cost (GHS)</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="preventiveBody">
+            <tr><td colspan="10"><div class="empty-state"><span class="empty-icon">📅</span>No preventive tasks scheduled</div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ═══ REPORTS PAGE ═══ -->
+    <div class="page" id="page-reports">
+      <div class="filters-bar">
+        <div class="filter-group">
+          <div class="filter-label">Month</div>
+          <select id="rptMonth" onchange="renderReports()">
+            <option value="">All Months</option>
+            <option value="01">January</option><option value="02">February</option>
+            <option value="03">March</option><option value="04">April</option>
+            <option value="05">May</option><option value="06">June</option>
+            <option value="07">July</option><option value="08">August</option>
+            <option value="09">September</option><option value="10">October</option>
+            <option value="11">November</option><option value="12">December</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <div class="filter-label">Year</div>
+          <select id="rptYear" onchange="renderReports()">
+            <option value="">All Years</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <div class="filter-label">Building</div>
+          <select id="rptBuilding" onchange="renderReports()">
+            <option value="">All Buildings</option>
+          </select>
+        </div>
+        <button class="btn btn-success" style="margin-top:16px" onclick="exportReportCSV()">⬇ Export Report CSV</button>
+      </div>
+
+      <div class="stats-grid" id="reportStats"></div>
+
+      <div class="charts-row" style="grid-template-columns:1fr 1fr">
+        <div class="chart-card">
+          <div class="chart-title">Cost by Trade (Filtered)</div>
+          <div class="chart-wrap"><canvas id="rptChartTrade"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Preventive vs Reactive Jobs</div>
+          <div class="chart-wrap"><canvas id="rptChartType"></canvas></div>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <div class="table-header">
+          <div class="table-title">Cost Breakdown by Building</div>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Building</th><th>Total Jobs</th><th>Preventive</th><th>Reactive</th><th>Completed</th><th>Pending</th><th>Total Cost (GHS)</th></tr>
+          </thead>
+          <tbody id="rptBuildingBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ═══ SETTINGS PAGE ═══ -->
+    <div class="page" id="page-settings">
+      <div class="settings-section">
+        <div class="settings-title">🏢 Buildings / Properties</div>
+        <div class="tag-list" id="buildingTags"></div>
+        <div class="add-tag-row">
+          <input type="text" id="newBuilding" placeholder="e.g. Huawei Head Office, Accra"/>
+          <button class="btn btn-primary" onclick="addTag('buildings','newBuilding','buildingTags')">Add</button>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-title">👷 Officers / Staff</div>
+        <div class="tag-list" id="officerTags"></div>
+        <div class="add-tag-row">
+          <input type="text" id="newOfficer" placeholder="e.g. Kwame Mensah"/>
+          <button class="btn btn-primary" onclick="addTag('officers','newOfficer','officerTags')">Add</button>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-title">🔨 Work Trades</div>
+        <div class="tag-list" id="tradeTags"></div>
+        <div class="add-tag-row">
+          <input type="text" id="newTrade" placeholder="e.g. Electrical, Plumbing, AC/HVAC"/>
+          <button class="btn btn-primary" onclick="addTag('trades','newTrade','tradeTags')">Add</button>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-title">🗄️ Data Management</div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <button class="btn btn-outline" onclick="exportAll()">⬇ Backup All Data (JSON)</button>
+          <label class="btn btn-outline" style="cursor:pointer">
+            ⬆ Restore Backup
+            <input type="file" accept=".json" onchange="importAll(event)" style="display:none"/>
+          </label>
+          <button class="btn btn-danger" onclick="clearAll()">🗑 Clear All Data</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</main>
+</div><!-- /layout -->
+
+<!-- ═══ JOB MODAL ═══ -->
+<div class="modal-overlay" id="jobModal">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title" id="modalTitle">Log New Job</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editJobId"/>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Date *</label>
+          <input type="date" id="fDate"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Building / Property *</label>
+          <select id="fBuilding">
+            <option value="">Select Building</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Officer in Charge *</label>
+          <select id="fOfficer">
+            <option value="">Select Officer</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Work Trade *</label>
+          <select id="fTrade">
+            <option value="">Select Trade</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Maintenance Type *</label>
+          <select id="fType">
+            <option value="Reactive">Reactive (Breakdown/Emergency)</option>
+            <option value="Preventive">Preventive (Scheduled)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Frequency (if Preventive)</label>
+          <select id="fFrequency">
+            <option value="">N/A</option>
+            <option value="Weekly">Weekly</option>
+            <option value="Monthly">Monthly</option>
+            <option value="Quarterly">Quarterly</option>
+            <option value="Bi-Annual">Bi-Annual</option>
+            <option value="Annual">Annual</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Status *</label>
+          <select id="fStatus">
+            <option value="Pending">Pending</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Completed">Completed</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Cost (GHS)</label>
+          <input type="number" id="fCost" placeholder="0.00" min="0" step="0.01"/>
+        </div>
+        <div class="form-group full">
+          <label class="form-label">Job Description</label>
+          <textarea id="fDesc" placeholder="Describe the work done or required..."></textarea>
+        </div>
+        <div class="form-group full">
+          <label class="form-label">Remarks / Notes</label>
+          <textarea id="fRemarks" placeholder="Any additional notes..." style="min-height:50px"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveJob()">Save Job</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// DATA LAYER
+// ═══════════════════════════════════════════════
+
+let settings = {
+  buildings: ['Huawei Head Office - Accra', 'VivoPlays Head Office - Accra'],
+  officers: [],
+  trades: ['Electrical', 'Plumbing', 'AC/HVAC', 'Civil/Structural', 'Fire Safety', 'Lift/Elevator', 'Carpentry', 'Painting', 'Landscaping', 'Cleaning', 'Security Systems', 'IT/Network', 'Generator/UPS']
+};
+let jobs = [];
+let charts = {};
+let currentPage = 1;
+const PAGE_SIZE = 15;
+
+function load() {
+  const s = localStorage.getItem('ft_settings');
+  const j = localStorage.getItem('ft_jobs');
+  if (s) settings = JSON.parse(s);
+  if (j) jobs = JSON.parse(j);
+}
+function save() {
+  localStorage.setItem('ft_settings', JSON.stringify(settings));
+  localStorage.setItem('ft_jobs', JSON.stringify(jobs));
+}
+
+// ═══════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════
+const pageTitles = {
+  dashboard: 'Dashboard',
+  jobs: 'Job Log',
+  preventive: 'Preventive Schedule',
+  reports: 'Reports',
+  settings: 'Settings'
+};
+
+function showPage(id, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  if (el) el.classList.add('active');
+  document.getElementById('pageTitle').textContent = pageTitles[id];
+  if (id === 'dashboard') renderDashboard();
+  if (id === 'jobs') { populateFilters(); renderJobsTable(); }
+  if (id === 'preventive') { populatePrevFilters(); renderPreventive(); }
+  if (id === 'reports') { populateRptFilters(); renderReports(); }
+  if (id === 'settings') renderSettings();
+}
+
+// ═══════════════════════════════════════════════
+// MODAL
+// ═══════════════════════════════════════════════
+function openModal(type, jobId) {
+  const modal = document.getElementById('jobModal');
+  modal.classList.add('open');
+  populateModalSelects();
+  if (jobId !== undefined) {
+    const job = jobs.find(j => j.id === jobId);
+    document.getElementById('modalTitle').textContent = 'Edit Job';
+    document.getElementById('editJobId').value = jobId;
+    document.getElementById('fDate').value = job.date;
+    document.getElementById('fBuilding').value = job.building;
+    document.getElementById('fOfficer').value = job.officer;
+    document.getElementById('fTrade').value = job.trade;
+    document.getElementById('fType').value = job.type;
+    document.getElementById('fFrequency').value = job.frequency || '';
+    document.getElementById('fStatus').value = job.status;
+    document.getElementById('fCost').value = job.cost || '';
+    document.getElementById('fDesc').value = job.desc || '';
+    document.getElementById('fRemarks').value = job.remarks || '';
+  } else {
+    document.getElementById('modalTitle').textContent = 'Log New Job';
+    document.getElementById('editJobId').value = '';
+    document.getElementById('fDate').value = new Date().toISOString().split('T')[0];
+    document.getElementById('fBuilding').value = '';
+    document.getElementById('fOfficer').value = '';
+    document.getElementById('fTrade').value = '';
+    document.getElementById('fType').value = type === 'preventive' ? 'Preventive' : 'Reactive';
+    document.getElementById('fFrequency').value = '';
+    document.getElementById('fStatus').value = 'Pending';
+    document.getElementById('fCost').value = '';
+    document.getElementById('fDesc').value = '';
+    document.getElementById('fRemarks').value = '';
+  }
+}
+function closeModal() {
+  document.getElementById('jobModal').classList.remove('open');
+}
+
+function populateModalSelects() {
+  const selBuilding = document.getElementById('fBuilding');
+  const selOfficer = document.getElementById('fOfficer');
+  const selTrade = document.getElementById('fTrade');
+  selBuilding.innerHTML = '<option value="">Select Building</option>' +
+    settings.buildings.map(b => `<option value="${b}">${b}</option>`).join('');
+  selOfficer.innerHTML = '<option value="">Select Officer</option>' +
+    settings.officers.map(o => `<option value="${o}">${o}</option>`).join('');
+  selTrade.innerHTML = '<option value="">Select Trade</option>' +
+    settings.trades.map(t => `<option value="${t}">${t}</option>`).join('');
+}
+
+function saveJob() {
+  const date = document.getElementById('fDate').value;
+  const building = document.getElementById('fBuilding').value;
+  const officer = document.getElementById('fOfficer').value;
+  const trade = document.getElementById('fTrade').value;
+  const type = document.getElementById('fType').value;
+  const status = document.getElementById('fStatus').value;
+  if (!date || !building || !officer || !trade) {
+    alert('Please fill in all required fields (Date, Building, Officer, Trade).');
+    return;
+  }
+  const jobData = {
+    date, building, officer, trade, type, status,
+    frequency: document.getElementById('fFrequency').value,
+    cost: parseFloat(document.getElementById('fCost').value) || 0,
+    desc: document.getElementById('fDesc').value,
+    remarks: document.getElementById('fRemarks').value
+  };
+  const editId = document.getElementById('editJobId').value;
+  if (editId) {
+    const idx = jobs.findIndex(j => j.id == editId);
+    if (idx > -1) jobs[idx] = { ...jobs[idx], ...jobData };
+  } else {
+    jobData.id = Date.now();
+    jobData.createdAt = new Date().toISOString();
+    jobs.push(jobData);
+  }
+  save();
+  closeModal();
+  // refresh current page
+  const activePage = document.querySelector('.page.active').id.replace('page-','');
+  if (activePage === 'dashboard') renderDashboard();
+  if (activePage === 'jobs') renderJobsTable();
+  if (activePage === 'preventive') renderPreventive();
+  if (activePage === 'reports') renderReports();
+}
+
+function deleteJob(id) {
+  if (!confirm('Delete this job entry?')) return;
+  jobs = jobs.filter(j => j.id !== id);
+  save();
+  const activePage = document.querySelector('.page.active').id.replace('page-','');
+  if (activePage === 'dashboard') renderDashboard();
+  if (activePage === 'jobs') renderJobsTable();
+  if (activePage === 'preventive') renderPreventive();
+  if (activePage === 'reports') renderReports();
+}
+
+// ═══════════════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════════════
+function renderDashboard() {
+  const total = jobs.reduce((s,j) => s + (j.cost||0), 0);
+  const completed = jobs.filter(j => j.status === 'Completed').length;
+  const pending = jobs.filter(j => j.status === 'Pending').length;
+  const reactive = jobs.filter(j => j.type === 'Reactive').length;
+  const preventive = jobs.filter(j => j.type === 'Preventive').length;
+
+  document.getElementById('statTotalCost').textContent = 'GHS ' + fmtNum(total);
+  document.getElementById('statCompleted').textContent = completed;
+  document.getElementById('statPending').textContent = pending;
+  document.getElementById('statReactive').textContent = reactive;
+  document.getElementById('statReactivePct').textContent =
+    `${reactive} reactive / ${preventive} preventive`;
+
+  // Officer summary
+  const officerMap = {};
+  jobs.forEach(j => {
+    if (!officerMap[j.officer]) officerMap[j.officer] = {
+      total:0,completed:0,pending:0,cost:0,trades:{}
+    };
+    const o = officerMap[j.officer];
+    o.total++;
+    if (j.status==='Completed') o.completed++;
+    if (j.status==='Pending') o.pending++;
+    o.cost += j.cost||0;
+    o.trades[j.trade] = (o.trades[j.trade]||0)+1;
+  });
+
+  const allTrades = [...new Set(jobs.map(j=>j.trade))];
+  const tradeCols = ['Electrical','Plumbing','AC/HVAC','Other'];
+
+  const tbody = document.getElementById('officerSummaryBody');
+  if (!Object.keys(officerMap).length) {
+    tbody.innerHTML = '<tr><td colspan="9"><div class="empty-state"><span class="empty-icon">👷</span>No jobs logged yet</div></td></tr>';
+  } else {
+    tbody.innerHTML = Object.entries(officerMap).map(([name,o]) => {
+      const elec = o.trades['Electrical']||0;
+      const plumb = o.trades['Plumbing']||0;
+      const ac = o.trades['AC/HVAC']||0;
+      const other = o.total - elec - plumb - ac;
+      return `<tr>
+        <td><strong>${name}</strong></td>
+        <td>${o.total}</td>
+        <td><span class="badge badge-completed">${o.completed}</span></td>
+        <td><span class="badge badge-pending">${o.pending}</span></td>
+        <td>${elec}</td><td>${plumb}</td><td>${ac}</td><td>${other}</td>
+        <td class="cost-cell">${fmtNum(o.cost)}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  // Charts
+  buildCharts();
+}
+
+function buildCharts() {
+  // Trade cost
+  const tradeMap = {};
+  jobs.forEach(j => { tradeMap[j.trade] = (tradeMap[j.trade]||0) + (j.cost||0); });
+  const tradeKeys = Object.keys(tradeMap);
+  const tradeVals = tradeKeys.map(k => tradeMap[k]);
+
+  // Building jobs
+  const bldMap = {};
+  jobs.forEach(j => { bldMap[j.building] = (bldMap[j.building]||0) + 1; });
+  const bldKeys = Object.keys(bldMap).map(k => k.split(' - ')[0]);
+  const bldVals = Object.values(bldMap);
+
+  // Monthly cost (last 12)
+  const monthMap = {};
+  jobs.forEach(j => {
+    if (j.date) {
+      const ym = j.date.substring(0,7);
+      monthMap[ym] = (monthMap[ym]||0) + (j.cost||0);
+    }
+  });
+  const monthKeys = Object.keys(monthMap).sort().slice(-12);
+  const monthVals = monthKeys.map(k => monthMap[k]);
+  const monthLabels = monthKeys.map(k => {
+    const [y,m] = k.split('-');
+    return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][parseInt(m)-1]+' '+y.slice(2);
+  });
+
+  const palette = ['#f59e0b','#10b981','#3b82f6','#ef4444','#8b5cf6','#ec4899','#06b6d4','#84cc16','#f97316','#6366f1','#14b8a6','#a855f7','#f43f5e'];
+
+  if (charts.trade) charts.trade.destroy();
+  if (charts.building) charts.building.destroy();
+  if (charts.monthly) charts.monthly.destroy();
+
+  Chart.defaults.color = '#94a3b8';
+  Chart.defaults.borderColor = '#1e2d45';
+
+  const baseOptions = {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { labels: { boxWidth: 10, padding: 10, font: { size: 11 } } } }
+  };
+
+  charts.trade = new Chart(document.getElementById('chartTrade'), {
+    type: 'doughnut',
+    data: {
+      labels: tradeKeys.length ? tradeKeys : ['No Data'],
+      datasets: [{ data: tradeVals.length ? tradeVals : [1],
+        backgroundColor: palette, borderWidth: 0, hoverOffset: 6 }]
+    },
+    options: { ...baseOptions, cutout: '55%' }
+  });
+
+  charts.building = new Chart(document.getElementById('chartBuilding'), {
+    type: 'bar',
+    data: {
+      labels: bldKeys.length ? bldKeys : ['No Data'],
+      datasets: [{ data: bldVals.length ? bldVals : [0],
+        backgroundColor: '#3b82f6', borderRadius: 4 }]
+    },
+    options: { ...baseOptions, plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } }, x: { ticks: { maxRotation: 30 } } } }
+  });
+
+  charts.monthly = new Chart(document.getElementById('chartMonthly'), {
+    type: 'line',
+    data: {
+      labels: monthLabels.length ? monthLabels : ['No Data'],
+      datasets: [{ data: monthVals.length ? monthVals : [0],
+        borderColor: '#f59e0b', backgroundColor: 'rgba(245,158,11,0.08)',
+        tension: 0.4, fill: true, pointBackgroundColor: '#f59e0b', pointRadius: 4 }]
+    },
+    options: { ...baseOptions, plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true }, x: { ticks: { maxRotation: 30 } } } }
+  });
+}
+
+// ═══════════════════════════════════════════════
+// JOB LOG TABLE
+// ═══════════════════════════════════════════════
+function populateFilters() {
+  const uniqueBuildings = [...new Set(jobs.map(j=>j.building))];
+  const uniqueOfficers = [...new Set(jobs.map(j=>j.officer))];
+  const uniqueTrades = [...new Set(jobs.map(j=>j.trade))];
+  const uniqueYears = [...new Set(jobs.map(j=>j.date?.substring(0,4)).filter(Boolean))].sort().reverse();
+
+  setSelect('filterBuilding', uniqueBuildings, 'All Buildings');
+  setSelect('filterOfficer', uniqueOfficers, 'All Officers');
+  setSelect('filterTrade', uniqueTrades, 'All Trades');
+  setSelect('filterYear', uniqueYears, 'All Years');
+  setSelect('prevFilterBuilding', settings.buildings, 'All Buildings');
+}
+
+function setSelect(id, arr, placeholder) {
+  const el = document.getElementById(id);
+  const cur = el.value;
+  el.innerHTML = `<option value="">${placeholder}</option>` + arr.map(v=>`<option value="${v}">${v}</option>`).join('');
+  if (arr.includes(cur)) el.value = cur;
+}
+
+function getFilteredJobs(overrides={}) {
+  const building = overrides.building ?? document.getElementById('filterBuilding')?.value ?? '';
+  const officer = overrides.officer ?? document.getElementById('filterOfficer')?.value ?? '';
+  const trade = overrides.trade ?? document.getElementById('filterTrade')?.value ?? '';
+  const type = overrides.type ?? document.getElementById('filterType')?.value ?? '';
+  const status = overrides.status ?? document.getElementById('filterStatus')?.value ?? '';
+  const month = overrides.month ?? document.getElementById('filterMonth')?.value ?? '';
+  const year = overrides.year ?? document.getElementById('filterYear')?.value ?? '';
+  const search = overrides.search ?? (document.getElementById('filterSearch')?.value ?? '').toLowerCase();
+
+  return jobs.filter(j => {
+    if (building && j.building !== building) return false;
+    if (officer && j.officer !== officer) return false;
+    if (trade && j.trade !== trade) return false;
+    if (type && j.type !== type) return false;
+    if (status && j.status !== status) return false;
+    if (month && j.date && j.date.substring(5,7) !== month) return false;
+    if (year && j.date && j.date.substring(0,4) !== year) return false;
+    if (search) {
+      const hay = [j.building,j.officer,j.trade,j.desc,j.remarks,j.type,j.status].join(' ').toLowerCase();
+      if (!hay.includes(search)) return false;
+    }
+    return true;
+  }).sort((a,b) => b.date?.localeCompare(a.date));
+}
+
+function renderJobsTable() {
+  const filtered = getFilteredJobs();
+  const total = filtered.length;
+  const pages = Math.ceil(total / PAGE_SIZE);
+  if (currentPage > pages) currentPage = Math.max(1, pages);
+  const sliced = filtered.slice((currentPage-1)*PAGE_SIZE, currentPage*PAGE_SIZE);
+
+  document.getElementById('jobsCount').textContent = `${total} Job${total!==1?'s':''} Found`;
+
+  const tbody = document.getElementById('jobsTableBody');
+  if (!sliced.length) {
+    tbody.innerHTML = '<tr><td colspan="10"><div class="empty-state"><span class="empty-icon">🔧</span>No jobs match your filters</div></td></tr>';
+  } else {
+    tbody.innerHTML = sliced.map((j,i) => `
+      <tr>
+        <td style="color:var(--text3);font-family:'IBM Plex Mono',monospace;font-size:11px">${(currentPage-1)*PAGE_SIZE+i+1}</td>
+        <td style="font-family:'IBM Plex Mono',monospace;font-size:12px">${j.date||''}</td>
+        <td>${j.building||''}</td>
+        <td><strong>${j.officer||''}</strong></td>
+        <td>${j.trade||''}</td>
+        <td style="max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${escHtml(j.desc||'')}">${j.desc||'—'}</td>
+        <td><span class="badge ${j.type==='Preventive'?'badge-preventive':'badge-reactive'}">${j.type||''}</span></td>
+        <td><span class="badge ${statusBadge(j.status)}">${j.status||''}</span></td>
+        <td class="cost-cell">${fmtNum(j.cost||0)}</td>
+        <td>
+          <div class="action-btns">
+            <button class="icon-btn" onclick="openModal('',${j.id})" title="Edit">✏️</button>
+            <button class="icon-btn del" onclick="deleteJob(${j.id})" title="Delete">🗑</button>
+          </div>
+        </td>
+      </tr>`).join('');
+  }
+
+  // Pagination
+  const pag = document.getElementById('pagination');
+  if (pages <= 1) { pag.innerHTML = ''; return; }
+  let html = `<span>Page ${currentPage} of ${pages}</span>`;
+  for (let p=1;p<=pages;p++) {
+    html += `<button class="page-btn ${p===currentPage?'active':''}" onclick="goPage(${p})">${p}</button>`;
+  }
+  pag.innerHTML = html;
+}
+
+function goPage(p) { currentPage = p; renderJobsTable(); }
+
+function clearFilters() {
+  ['filterBuilding','filterOfficer','filterTrade','filterType','filterStatus','filterMonth','filterYear'].forEach(id=>{
+    document.getElementById(id).value='';
+  });
+  document.getElementById('filterSearch').value='';
+  currentPage = 1;
+  renderJobsTable();
+}
+
+// ═══════════════════════════════════════════════
+// PREVENTIVE PAGE
+// ═══════════════════════════════════════════════
+function populatePrevFilters() {
+  setSelect('prevFilterBuilding', settings.buildings, 'All Buildings');
+}
+function renderPreventive() {
+  const building = document.getElementById('prevFilterBuilding').value;
+  const month = document.getElementById('prevFilterMonth').value;
+  const status = document.getElementById('prevFilterStatus').value;
+
+  const filtered = jobs.filter(j => {
+    if (j.type !== 'Preventive') return false;
+    if (building && j.building !== building) return false;
+    if (month && j.date && j.date.substring(5,7) !== month) return false;
+    if (status && j.status !== status) return false;
+    return true;
+  }).sort((a,b) => b.date?.localeCompare(a.date));
+
+  const tbody = document.getElementById('preventiveBody');
+  if (!filtered.length) {
+    tbody.innerHTML = '<tr><td colspan="10"><div class="empty-state"><span class="empty-icon">📅</span>No preventive tasks found</div></td></tr>';
+    return;
+  }
+  tbody.innerHTML = filtered.map((j,i) => `
+    <tr>
+      <td style="color:var(--text3);font-family:'IBM Plex Mono',monospace;font-size:11px">${i+1}</td>
+      <td style="font-family:'IBM Plex Mono',monospace;font-size:12px">${j.date||''}</td>
+      <td>${j.building||''}</td>
+      <td><strong>${j.officer||''}</strong></td>
+      <td>${j.trade||''}</td>
+      <td style="max-width:180px">${j.desc||'—'}</td>
+      <td><span class="badge badge-preventive">${j.frequency||'One-time'}</span></td>
+      <td><span class="badge ${statusBadge(j.status)}">${j.status||''}</span></td>
+      <td class="cost-cell">${fmtNum(j.cost||0)}</td>
+      <td>
+        <div class="action-btns">
+          <button class="icon-btn" onclick="openModal('preventive',${j.id})">✏️</button>
+          <button class="icon-btn del" onclick="deleteJob(${j.id})">🗑</button>
+        </div>
+      </td>
+    </tr>`).join('');
+}
+
+// ═══════════════════════════════════════════════
+// REPORTS PAGE
+// ═══════════════════════════════════════════════
+function populateRptFilters() {
+  const uniqueYears = [...new Set(jobs.map(j=>j.date?.substring(0,4)).filter(Boolean))].sort().reverse();
+  setSelect('rptYear', uniqueYears, 'All Years');
+  setSelect('rptBuilding', settings.buildings, 'All Buildings');
+}
+
+function renderReports() {
+  const month = document.getElementById('rptMonth').value;
+  const year = document.getElementById('rptYear').value;
+  const building = document.getElementById('rptBuilding').value;
+
+  const filtered = jobs.filter(j => {
+    if (month && j.date && j.date.substring(5,7) !== month) return false;
+    if (year && j.date && j.date.substring(0,4) !== year) return false;
+    if (building && j.building !== building) return false;
+    return true;
+  });
+
+  const totalCost = filtered.reduce((s,j)=>s+(j.cost||0),0);
+  const completed = filtered.filter(j=>j.status==='Completed').length;
+  const pending = filtered.filter(j=>j.status==='Pending').length;
+  const preventive = filtered.filter(j=>j.type==='Preventive').length;
+
+  document.getElementById('reportStats').innerHTML = `
+    <div class="stat-card amber"><div class="stat-icon">💰</div><div class="stat-label">Total Cost (GHS)</div><div class="stat-value">GHS ${fmtNum(totalCost)}</div></div>
+    <div class="stat-card green"><div class="stat-icon">📋</div><div class="stat-label">Total Jobs</div><div class="stat-value">${filtered.length}</div></div>
+    <div class="stat-card blue"><div class="stat-icon">✅</div><div class="stat-label">Completed</div><div class="stat-value">${completed}</div></div>
+    <div class="stat-card red"><div class="stat-icon">⏳</div><div class="stat-label">Pending</div><div class="stat-value">${pending}</div></div>
+  `;
+
+  // Charts
+  const tradeMap = {};
+  filtered.forEach(j => { tradeMap[j.trade] = (tradeMap[j.trade]||0)+(j.cost||0); });
+  const palette = ['#f59e0b','#10b981','#3b82f6','#ef4444','#8b5cf6','#ec4899','#06b6d4','#84cc16'];
+  Chart.defaults.color = '#94a3b8'; Chart.defaults.borderColor = '#1e2d45';
+  const baseOpts = { responsive:true, maintainAspectRatio:false, plugins:{legend:{labels:{boxWidth:10,font:{size:11}}}} };
+
+  if (charts.rptTrade) charts.rptTrade.destroy();
+  charts.rptTrade = new Chart(document.getElementById('rptChartTrade'), {
+    type: 'doughnut',
+    data: {
+      labels: Object.keys(tradeMap).length ? Object.keys(tradeMap) : ['No Data'],
+      datasets: [{
+        data: Object.values(tradeMap).length ? Object.values(tradeMap) : [1],
+        backgroundColor: palette, borderWidth: 0
+      }]
+    },
+    options: { ...baseOpts, cutout: '55%' }
+  });
+
+  if (charts.rptType) charts.rptType.destroy();
+  charts.rptType = new Chart(document.getElementById('rptChartType'), {
+    type: 'pie',
+    data: {
+      labels: ['Preventive','Reactive'],
+      datasets: [{ data: [preventive, filtered.length-preventive], backgroundColor: ['#3b82f6','#ef4444'], borderWidth:0 }]
+    },
+    options: baseOpts
+  });
+
+  // Building breakdown
+  const bldMap = {};
+  filtered.forEach(j => {
+    if (!bldMap[j.building]) bldMap[j.building]={total:0,prev:0,react:0,comp:0,pend:0,cost:0};
+    const b = bldMap[j.building];
+    b.total++;
+    if (j.type==='Preventive') b.prev++; else b.react++;
+    if (j.status==='Completed') b.comp++;
+    if (j.status==='Pending') b.pend++;
+    b.cost += j.cost||0;
+  });
+
+  const rptBody = document.getElementById('rptBuildingBody');
+  if (!Object.keys(bldMap).length) {
+    rptBody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--text3)">No data for selected filters</td></tr>';
+  } else {
+    rptBody.innerHTML = Object.entries(bldMap).map(([name,b]) => `
+      <tr>
+        <td><strong>${name}</strong></td>
+        <td>${b.total}</td>
+        <td><span class="badge badge-preventive">${b.prev}</span></td>
+        <td><span class="badge badge-reactive">${b.react}</span></td>
+        <td><span class="badge badge-completed">${b.comp}</span></td>
+        <td><span class="badge badge-pending">${b.pend}</span></td>
+        <td class="cost-cell">${fmtNum(b.cost)}</td>
+      </tr>`).join('');
+  }
+}
+
+// ═══════════════════════════════════════════════
+// SETTINGS
+// ═══════════════════════════════════════════════
+function renderSettings() {
+  renderTags('buildings','buildingTags');
+  renderTags('officers','officerTags');
+  renderTags('trades','tradeTags');
+}
+
+function renderTags(key, elId) {
+  const el = document.getElementById(elId);
+  el.innerHTML = settings[key].map(v => `
+    <div class="tag">
+      <span>${v}</span>
+      <span class="tag-remove" onclick="removeTag('${key}','${escHtml(v)}','${elId}')">×</span>
+    </div>`).join('') || '<span style="color:var(--text3);font-size:12px">No entries yet</span>';
+}
+
+function addTag(key, inputId, elId) {
+  const val = document.getElementById(inputId).value.trim();
+  if (!val) return;
+  if (settings[key].includes(val)) { alert('Already exists!'); return; }
+  settings[key].push(val);
+  save();
+  renderTags(key, elId);
+  document.getElementById(inputId).value = '';
+}
+
+function removeTag(key, val, elId) {
+  if (!confirm(`Remove "${val}"?`)) return;
+  settings[key] = settings[key].filter(v => v !== val);
+  save();
+  renderTags(key, elId);
+}
+
+// ═══════════════════════════════════════════════
+// EXPORT
+// ═══════════════════════════════════════════════
+function exportCSV() {
+  const filtered = getFilteredJobs();
+  const headers = ['#','Date','Building','Officer','Trade','Description','Type','Frequency','Status','Cost (GHS)','Remarks'];
+  const rows = filtered.map((j,i) => [
+    i+1, j.date, j.building, j.officer, j.trade,
+    `"${(j.desc||'').replace(/"/g,'""')}"`,
+    j.type, j.frequency||'', j.status, j.cost||0,
+    `"${(j.remarks||'').replace(/"/g,'""')}"`
+  ]);
+  downloadCSV([headers,...rows], 'facilitrack_jobs.csv');
+}
+
+function exportReportCSV() {
+  const month = document.getElementById('rptMonth').value;
+  const year = document.getElementById('rptYear').value;
+  const building = document.getElementById('rptBuilding').value;
+  const filtered = jobs.filter(j => {
+    if (month && j.date?.substring(5,7) !== month) return false;
+    if (year && j.date?.substring(0,4) !== year) return false;
+    if (building && j.building !== building) return false;
+    return true;
+  });
+  const headers = ['Date','Building','Officer','Trade','Description','Type','Status','Cost (GHS)'];
+  const rows = filtered.map(j => [j.date,j.building,j.officer,j.trade,`"${(j.desc||'').replace(/"/g,'""')}"`,j.type,j.status,j.cost||0]);
+  downloadCSV([headers,...rows], 'facilitrack_report.csv');
+}
+
+function downloadCSV(rows, filename) {
+  const csv = rows.map(r => r.join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv'}));
+  a.download = filename;
+  a.click();
+}
+
+function exportAll() {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({settings,jobs},null,2)], {type:'application/json'}));
+  a.download = 'facilitrack_backup.json';
+  a.click();
+}
+
+function importAll(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (data.settings) settings = data.settings;
+      if (data.jobs) jobs = data.jobs;
+      save();
+      alert('Backup restored successfully!');
+      renderSettings();
+    } catch { alert('Invalid backup file.'); }
+  };
+  reader.readAsText(file);
+}
+
+function clearAll() {
+  if (!confirm('⚠️ This will delete ALL jobs and settings. Are you sure?')) return;
+  if (!confirm('Really delete everything? This cannot be undone.')) return;
+  jobs = [];
+  settings = { buildings: ['Huawei Head Office - Accra', 'VivoPlays Head Office - Accra'], officers: [], trades: ['Electrical','Plumbing','AC/HVAC','Civil/Structural','Fire Safety','Lift/Elevator','Carpentry','Painting','Landscaping','Cleaning','Security Systems','IT/Network','Generator/UPS'] };
+  save();
+  alert('All data cleared.');
+  renderSettings();
+}
+
+// ═══════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════
+function fmtNum(n) {
+  return Number(n).toLocaleString('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function statusBadge(s) {
+  if (s==='Completed') return 'badge-completed';
+  if (s==='In Progress') return 'badge-inprogress';
+  return 'badge-pending';
+}
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function updateDate() {
+  const now = new Date();
+  document.getElementById('topDate').textContent = now.toLocaleDateString('en-GH', {weekday:'short',year:'numeric',month:'short',day:'numeric'});
+}
+
+// ═══════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════
+load();
+updateDate();
+renderDashboard();
+</script>
+</body>
+</html>
